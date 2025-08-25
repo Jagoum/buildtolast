@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 
 interface TTSPlayerProps {
@@ -11,10 +11,34 @@ export function TTSPlayer({ text }: TTSPlayerProps) {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (audioUrl) {
+        URL.revokeObjectURL(audioUrl);
+      }
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [audioUrl]);
 
   const handlePlay = async () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    abortControllerRef.current = new AbortController();
+    const signal = abortControllerRef.current.signal;
+
     setIsLoading(true);
     setError(null);
+
+    if (audioUrl) {
+      URL.revokeObjectURL(audioUrl);
+      setAudioUrl(null);
+    }
 
     try {
       const response = await fetch('/api/tts', {
@@ -23,17 +47,21 @@ export function TTSPlayer({ text }: TTSPlayerProps) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ text }),
+        signal,
       });
 
       if (!response.ok) {
-        throw new Error('Failed to generate audio');
+        const errorText = await response.text();
+        throw new Error(`Failed to generate audio: ${errorText}`);
       }
 
       const blob = await response.blob();
       const url = URL.createObjectURL(blob);
       setAudioUrl(url);
     } catch (err) {
-      setError(err.message);
+      if (err.name !== 'AbortError') {
+        setError(err.message);
+      }
     } finally {
       setIsLoading(false);
     }

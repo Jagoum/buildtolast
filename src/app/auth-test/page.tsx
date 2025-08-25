@@ -62,7 +62,7 @@ export default function AuthTestPage() {
                 You are not currently signed in.
               </p>
               <Button 
-                onClick={signInWithGoogle}
+                onClick={() => signInWithGoogle()}
                 className="bg-blue-600 hover:bg-blue-700 text-white"
               >
                 Sign In with Google

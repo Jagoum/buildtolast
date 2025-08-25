@@ -50,7 +50,7 @@ export function UserMenu({ user }: UserMenuProps) {
           </div>
         )}
         <span className="hidden md:inline">
-          {user.user_metadata?.full_name || user.email.split('@')[0]}
+          {user.user_metadata?.full_name || user.email.split('@')[0]} ({user.user_metadata?.role || 'reader'})
         </span>
       </Button>
 
@@ -62,6 +62,14 @@ export function UserMenu({ user }: UserMenuProps) {
           >
             Dashboard
           </a>
+          {user.user_metadata?.role === 'author' && (
+            <a 
+              href="/create-post" 
+              className="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+            >
+              Create Post
+            </a>
+          )}
           <a 
             href="/profile" 
             className="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"

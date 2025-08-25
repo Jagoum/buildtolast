@@ -8,7 +8,7 @@ import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { UserMenu } from '@/components/layout/UserMenu'
 
 export function Header() {
-  const { user, loading } = useAuth()
+  const { user, loading, signOut } = useAuth()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   if (loading) {
@@ -38,6 +38,8 @@ export function Header() {
             <Link href="/posts" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors">Posts</Link>
             <Link href="/videos" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors">Videos</Link>
             <Link href="/contact" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors">Contact</Link>
+            <Link href="/about" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors">About</Link>
+            <Link href="/our-vision" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors">Our Vision</Link>
           </nav>
           
           <div className="flex items-center space-x-4">
@@ -45,14 +47,14 @@ export function Header() {
             {user ? (
               <UserMenu user={user} />
             ) : (
-              <Button 
-                onClick={() => {
-                  // This will be implemented in the auth component
-                }}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
-              >
-                Sign In
-              </Button>
+              <div className="flex items-center space-x-2">
+                <Button asChild variant="outline">
+                  <Link href="/signin">Sign In</Link>
+                </Button>
+                <Button asChild>
+                  <Link href="/signup">Sign Up</Link>
+                </Button>
+              </div>
             )}
             
             {/* Mobile menu button */}
@@ -79,6 +81,33 @@ export function Header() {
               <Link href="/posts" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors py-2">Posts</Link>
               <Link href="/videos" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors py-2">Videos</Link>
               <Link href="/contact" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors py-2">Contact</Link>
+              <Link href="/about" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors py-2">About</Link>
+              <Link href="/our-vision" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors py-2">Our Vision</Link>
+              <ThemeToggle />
+              {user ? (
+                <div className="flex flex-col space-y-3 pt-4">
+                  <Button asChild variant="ghost" className="w-full justify-start">
+                    <Link href="/dashboard/subscriptions">My Subscriptions</Link>
+                  </Button>
+                  {user.user_metadata?.role === 'author' && (
+                    <Button asChild variant="ghost" className="w-full justify-start">
+                      <Link href="/dashboard/subscribers">My Subscribers</Link>
+                    </Button>
+                  )}
+                  <Button onClick={signOut} variant="ghost" className="w-full justify-start">
+                    Sign Out
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center space-x-2 pt-4">
+                  <Button asChild variant="outline" className="w-full">
+                    <Link href="/signin">Sign In</Link>
+                  </Button>
+                  <Button asChild className="w-full">
+                    <Link href="/signup">Sign Up</Link>
+                  </Button>
+                </div>
+              )}
             </div>
           </nav>
         )}

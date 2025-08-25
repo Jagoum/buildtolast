@@ -10,8 +10,21 @@ export async function GET(request: Request) {
   if (code) {
     const supabase = createClient()
     const { error } = await supabase.auth.exchangeCodeForSession(code)
-    if (!error) {
-      return NextResponse.redirect(`${origin}${next}`)
+    if (error) {
+      console.error('Error exchanging code for session:', error);
+      return NextResponse.redirect(`${origin}/auth/auth-code-error?error_description=${error.message || 'unknown_error'}`);
+    }
+    
+    const { data: { user }, error: getUserError } = await supabase.auth.getUser();
+    if (getUserError) {
+      console.error('Error getting user after session exchange:', getUserError);
+      return NextResponse.redirect(`${origin}/auth/auth-code-error?error_description=${getUserError.message || 'unknown_user_error'}`);
+    }
+
+    if (user?.user_metadata?.role === 'author') {
+      return NextResponse.redirect(`${origin}/dashboard/author`);
+    } else {
+      return NextResponse.redirect(`${origin}/dashboard/reader`);
     }
   }
 

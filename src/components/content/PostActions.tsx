@@ -4,14 +4,7 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/button'
-import { supabase } from '@/lib/supabaseClient'
-
-interface PostActionsProps {
-  id: string
-  viewCount: number
-  likeCount: number
-  isPost: boolean
-}
+import { createClient } from '@/lib/supabase/client'
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -28,28 +21,41 @@ function urlBase64ToUint8Array(base64String: string) {
   return outputArray;
 }
 
+interface PostActionsProps {
+  id: string
+  viewCount: number
+  likeCount: number
+  isPost: boolean
+}
+
 export function PostActions({
   id,
   viewCount,
   likeCount,
   isPost
 }: PostActionsProps) {
-  const { user } = useAuth()
+  const { user, isSubscribed } = useAuth()
   const [liked, setLiked] = useState(false)
   const [likeCountState, setLikeCountState] = useState(likeCount)
   const [showShare, setShowShare] = useState(false)
+  const supabase = createClient()
 
   useEffect(() => {
     if (user) {
       const checkLiked = async () => {
-        const { data, error } = await supabase
-          .from('likes')
-          .select('*')
-          .eq('user_id', user.id)
-          .eq(isPost ? 'post_id' : 'video_id', id)
-          .single();
-        if (data) {
-          setLiked(true);
+        try {
+          const { data, error } = await supabase
+            .from('likes')
+            .select('*')
+            .eq('user_id', user.id)
+            .eq(isPost ? 'post_id' : 'video_id', id)
+            .single();
+          if (error) throw error;
+          if (data) {
+            setLiked(true);
+          }
+        } catch (error) {
+          console.error('Error checking if liked:', error);
         }
       };
       checkLiked();
@@ -62,6 +68,11 @@ export function PostActions({
       return;
     }
 
+    if (!isSubscribed) {
+      alert('Please subscribe to like this content.');
+      return;
+    }
+
     if (liked) {
       const { error } = await supabase
         .from('likes')
@@ -69,7 +80,10 @@ export function PostActions({
         .eq('user_id', user.id)
         .eq(isPost ? 'post_id' : 'video_id', id);
 
-      if (!error) {
+      if (error) {
+        console.error('Error unliking:', error);
+        alert('Failed to unlike. Please try again.');
+      } else {
         setLiked(false);
         setLikeCountState(prev => Math.max(0, prev - 1));
       }
@@ -81,7 +95,10 @@ export function PostActions({
         },
       ]);
 
-      if (!error) {
+      if (error) {
+        console.error('Error liking:', error);
+        alert('Failed to like. Please try again.');
+      } else {
         setLiked(true);
         setLikeCountState(prev => prev + 1);
       }
@@ -103,6 +120,11 @@ export function PostActions({
   }
 
   const handleSubscribe = async () => {
+    if (!user) {
+      alert('Please sign in to subscribe to notifications.');
+      return;
+    }
+
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
       alert('Push notifications are not supported by your browser.');
       return;
@@ -150,21 +172,6 @@ export function PostActions({
     }
 
     alert('You have been subscribed successfully!');
-  }
-
-  function urlBase64ToUint8Array(base64String: string) {
-    const padding = '='.repeat((4 - base64String.length % 4) % 4);
-    const base64 = (base64String + padding)
-      .replace(/\-/g, '+')
-      .replace(/_/g, '/');
-
-    const rawData = window.atob(base64);
-    const outputArray = new Uint8Array(rawData.length);
-
-    for (let i = 0; i < rawData.length; ++i) {
-      outputArray[i] = rawData.charCodeAt(i);
-    }
-    return outputArray;
   }
 
   return (

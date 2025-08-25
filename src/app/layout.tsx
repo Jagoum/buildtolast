@@ -4,6 +4,8 @@ import "./globals.css";
 import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from "next-themes";
 import { Background } from '@/components/layout/Background';
+import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister';
+import { Header } from '@/components/layout/Header';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,7 +34,9 @@ export default function RootLayout({
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <AuthProvider>
-            <Background />
+            <ServiceWorkerRegister />
+            <Background type="default" />
+            <Header />
             {children}
           </AuthProvider>
         </ThemeProvider>
