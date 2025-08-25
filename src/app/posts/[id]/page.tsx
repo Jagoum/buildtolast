@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/button'
 import { PostActions } from '@/components/content/PostActions'
+import { TTSPlayer } from '@/components/content/TTSPlayer'
 import { CommentSection } from '@/components/comments/CommentSection'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 
@@ -141,6 +142,9 @@ export default function PostDetailPage({ params }: { params: { id: string } }) {
               />
               
               <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
+                <TTSPlayer text={post.content} />
+              </div>
+              <div className="border-t border-gray-200 dark:border-gray-700 pt-6 mt-6">
                 <PostActions 
                   id={post.id}
                   viewCount={post.viewCount}

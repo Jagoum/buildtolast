@@ -1,15 +1,31 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/button'
+import { supabase } from '@/lib/supabaseClient'
 
 interface PostActionsProps {
   id: string
   viewCount: number
   likeCount: number
   isPost: boolean
+}
+
+function urlBase64ToUint8Array(base64String: string) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding)
+    .replace(/\-/g, '+')
+    .replace(/_/g, '/');
+
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
 }
 
 export function PostActions({
@@ -23,16 +39,54 @@ export function PostActions({
   const [likeCountState, setLikeCountState] = useState(likeCount)
   const [showShare, setShowShare] = useState(false)
 
-  const handleLike = async () => {
-    // In a real implementation, this would call Supabase
-    if (liked) {
-      setLiked(false)
-      setLikeCountState(prev => Math.max(0, prev - 1))
-    } else {
-      setLiked(true)
-      setLikeCountState(prev => prev + 1)
+  useEffect(() => {
+    if (user) {
+      const checkLiked = async () => {
+        const { data, error } = await supabase
+          .from('likes')
+          .select('*')
+          .eq('user_id', user.id)
+          .eq(isPost ? 'post_id' : 'video_id', id)
+          .single();
+        if (data) {
+          setLiked(true);
+        }
+      };
+      checkLiked();
     }
-  }
+  }, [user, id, isPost]);
+
+  const handleLike = async () => {
+    if (!user) {
+      alert('Please sign in to like this content.');
+      return;
+    }
+
+    if (liked) {
+      const { error } = await supabase
+        .from('likes')
+        .delete()
+        .eq('user_id', user.id)
+        .eq(isPost ? 'post_id' : 'video_id', id);
+
+      if (!error) {
+        setLiked(false);
+        setLikeCountState(prev => Math.max(0, prev - 1));
+      }
+    } else {
+      const { error } = await supabase.from('likes').insert([
+        {
+          user_id: user.id,
+          [isPost ? 'post_id' : 'video_id']: id,
+        },
+      ]);
+
+      if (!error) {
+        setLiked(true);
+        setLikeCountState(prev => prev + 1);
+      }
+    }
+  };
 
   const handleShare = () => {
     if (navigator.share) {
@@ -48,9 +102,69 @@ export function PostActions({
     }
   }
 
-  const handleSubscribe = () => {
-    // In a real implementation, this would call Supabase
-    alert('Subscription functionality would be implemented here')
+  const handleSubscribe = async () => {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      alert('Push notifications are not supported by your browser.');
+      return;
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+    const existingSubscription = await registration.pushManager.getSubscription();
+
+    if (existingSubscription) {
+      alert('You are already subscribed.');
+      return;
+    }
+
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      alert('You have denied notification permission.');
+      return;
+    }
+
+    const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    if (!vapidPublicKey) {
+      console.error('VAPID public key not found.');
+      alert('Subscription failed. Please try again later.');
+      return;
+    }
+
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+    });
+
+    const { data, error } = await supabase.from('subscriptions').insert([
+      {
+        user_id: user?.id,
+        endpoint: subscription.endpoint,
+        p256dh: subscription.toJSON().keys?.p256dh,
+        auth: subscription.toJSON().keys?.auth,
+      },
+    ]);
+
+    if (error) {
+      console.error('Error saving subscription:', error);
+      alert('Failed to subscribe. Please try again.');
+      return;
+    }
+
+    alert('You have been subscribed successfully!');
+  }
+
+  function urlBase64ToUint8Array(base64String: string) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding)
+      .replace(/\-/g, '+')
+      .replace(/_/g, '/');
+
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
   }
 
   return (

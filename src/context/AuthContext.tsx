@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
-import { supabase } from '@/lib/supabaseClient'
+import { createClient } from '@/lib/supabase/client'
 
 interface AuthContextType {
   user: any
@@ -23,15 +23,9 @@ export const useAuth = () => {
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const supabase = createClient()
 
   useEffect(() => {
-    // Check if Supabase is properly configured
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      console.warn('Supabase environment variables not configured properly');
-      setLoading(false);
-      return;
-    }
-
     const { data: authListener } = supabase.auth.onAuthStateChange(
       (event: any, session: any) => {
         setUser(session?.user || null)
@@ -42,15 +36,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => {
       authListener.subscription.unsubscribe()
     }
-  }, [])
+  }, [supabase])
 
   const signInWithGoogle = async () => {
-    // Check if Supabase is properly configured
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      console.error('Supabase environment variables not configured properly');
-      return;
-    }
-    
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
     })
@@ -58,12 +46,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }
 
   const signOut = async () => {
-    // Check if Supabase is properly configured
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-      console.error('Supabase environment variables not configured properly');
-      return;
-    }
-    
     const { error } = await supabase.auth.signOut()
     if (error) throw error
   }

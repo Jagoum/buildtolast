@@ -37,6 +37,7 @@ export function Header() {
             <Link href="/" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors">Home</Link>
             <Link href="/posts" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors">Posts</Link>
             <Link href="/videos" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors">Videos</Link>
+            <Link href="/contact" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors">Contact</Link>
           </nav>
           
           <div className="flex items-center space-x-4">
@@ -77,6 +78,7 @@ export function Header() {
               <Link href="/" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors py-2">Home</Link>
               <Link href="/posts" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors py-2">Posts</Link>
               <Link href="/videos" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors py-2">Videos</Link>
+              <Link href="/contact" className="text-gray-700 dark:text-gray-300 hover:text-blue-600 transition-colors py-2">Contact</Link>
             </div>
           </nav>
         )}
